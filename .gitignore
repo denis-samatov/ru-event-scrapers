@@ -1,0 +1,8 @@
+# Yandex parser artifacts
+__pycache__/
+logs/
+tmp/
+selenium-screenshots/
+captcha_*.png
+*.png
+*.jpg
