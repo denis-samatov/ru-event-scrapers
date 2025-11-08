@@ -21,6 +21,15 @@ from ..common.text import clean_text, extract_price
 
 @dataclass
 class TelegramScraperConfig:
+    """Configuration for the Telegram scraper.
+
+    Attributes:
+        channels_file: Path to the JSON file containing the list of channels to scrape.
+        user_agent: The User-Agent header to use for HTTP requests.
+        max_channels: The maximum number of channels to scrape.
+        max_messages_per_channel: The maximum number of messages to scrape from each channel.
+    """
+
     channels_file: Path
     user_agent: str = (
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -32,11 +41,14 @@ class TelegramScraperConfig:
 
 
 class TelegramChannelParser(BaseParser):
-    """Scrapes Telegram channels via public web pages."""
+    """Scrapes Telegram channels via public web pages.
+
+    This parser fetches the public web pages of Telegram channels and extracts messages as events.
+    It uses the `requests` library to fetch the HTML of the channel pages and `BeautifulSoup` to parse it.
+    """
 
     def __init__(self, config: Optional[Dict] = None):
-        """
-        Initializes a new parser instance.
+        """Initializes a new parser instance.
 
         Args:
             config: A dictionary containing configuration options for the parser.
@@ -56,18 +68,25 @@ class TelegramChannelParser(BaseParser):
         self.session: Optional[requests.Session] = None
 
     async def initialize(self) -> None:
+        """Initializes the parser.
+
+        This method creates a new `requests.Session` and sets the User-Agent header.
+        """
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": self.scraper_cfg.user_agent})
 
     async def cleanup(self) -> None:
+        """Cleans up the parser's resources.
+
+        This method closes the `requests.Session`.
+        """
         if self.session:
             loop = asyncio.get_event_loop()
             await loop.run_in_executor(None, self.session.close)
             self.session = None
 
     def _load_channels(self) -> List[Dict[str, str]]:
-        """
-        Loads the list of channels from the configuration file.
+        """Loads the list of channels from the configuration file.
 
         Returns:
             A list of dictionaries, where each dictionary represents a channel.
@@ -92,14 +111,20 @@ class TelegramChannelParser(BaseParser):
 
     @retry_with_backoff(config=RetryConfig(max_attempts=3, base_delay=1.0))
     async def get_categories(self) -> List[Dict]:
+        """Gets the list of categories to scrape.
+
+        In the context of the Telegram parser, categories are channels.
+
+        Returns:
+            A list of dictionaries, where each dictionary represents a channel.
+        """
         channels = self._load_channels()
         if self.scraper_cfg.max_channels:
             channels = channels[: self.scraper_cfg.max_channels]
         return channels
 
     def _fetch_channel_html_sync(self, channel: str) -> Optional[str]:
-        """
-        Fetches the HTML of a channel's web page.
+        """Fetches the HTML of a channel's web page.
 
         Args:
             channel: The name of the channel to fetch.
@@ -116,8 +141,7 @@ class TelegramChannelParser(BaseParser):
         return resp.text
 
     def _parse_channel_messages(self, html: str, channel: str) -> List[Dict]:
-        """
-        Parses the HTML of a channel's web page to extract messages.
+        """Parses the HTML of a channel's web page to extract messages.
 
         Args:
             html: The HTML of the channel's web page.
@@ -174,6 +198,14 @@ class TelegramChannelParser(BaseParser):
 
     @retry_with_backoff(config=RetryConfig(max_attempts=3, base_delay=1.0))
     async def scrape_category(self, category: Dict) -> AsyncIterator[ParsedEvent]:
+        """Scrapes a single category (channel).
+
+        Args:
+            category: A dictionary representing the channel to scrape.
+
+        Yields:
+            A `ParsedEvent` object for each message found in the channel.
+        """
         channel = category["name"]
         loop = asyncio.get_event_loop()
         html = await loop.run_in_executor(None, self._fetch_channel_html_sync, channel)
@@ -201,4 +233,14 @@ class TelegramChannelParser(BaseParser):
                 continue
 
     async def scrape_event_details(self, event_url: str) -> Optional[Dict]:
+        """Scrapes the details of a single event.
+
+        This method is not implemented for the Telegram parser.
+
+        Args:
+            event_url: The URL of the event to scrape.
+
+        Returns:
+            Always returns `None`.
+        """
         return None
