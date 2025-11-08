@@ -12,6 +12,21 @@ class ParsedEvent:
     """A lightweight event container returned by parsers.
 
     Fields mirror the common attributes used across parsers.
+
+    Attributes:
+        title: The title of the event.
+        url: The URL of the event.
+        category: The category of the event.
+        description: A short description of the event.
+        date: The date of the event.
+        price: The price of the event.
+        venue: The venue of the event.
+        image: The URL of the event's image.
+        full_title: The full title of the event.
+        full_description: A more detailed description of the event.
+        prices: A list of prices for the event.
+        dates: A list of dates for the event.
+        has_schedule: A boolean indicating whether the event has a schedule.
     """
 
     title: str
@@ -34,8 +49,7 @@ class BaseParser(abc.ABC):
     """Abstract base class for all parsers."""
 
     def __init__(self, config: Optional[Dict] = None):
-        """
-        Initializes a new parser instance.
+        """Initializes a new parser instance.
 
         Args:
             config: A dictionary containing configuration options for the parser.
@@ -75,4 +89,3 @@ class BaseParser(abc.ABC):
             return bool(items)
         except Exception:
             return False
-

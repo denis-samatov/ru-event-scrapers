@@ -25,8 +25,7 @@ class SeleniumAfishaParser(BaseParser):
     """Scrapes Yandex Afisha categories and events using Selenium."""
 
     def __init__(self, config: Optional[Dict] = None):
-        """
-        Initializes a new parser instance.
+        """Initializes a new parser instance.
 
         Args:
             config: A dictionary containing configuration options for the parser.
@@ -45,6 +44,10 @@ class SeleniumAfishaParser(BaseParser):
         self.parse_event_details = bool(self.config.get("parse_event_details", False))
 
     async def initialize(self) -> None:
+        """Initializes the Selenium WebDriver.
+
+        This method sets up the Chrome options and creates a new `undetected_chromedriver` instance.
+        """
         options = uc.ChromeOptions()
         options.add_argument(f"user-agent={self.user_agent}")
         options.add_argument("--window-size=1920,1080")
@@ -64,14 +67,17 @@ class SeleniumAfishaParser(BaseParser):
         self.driver.set_page_load_timeout(60)
 
     async def cleanup(self) -> None:
+        """Cleans up the Selenium WebDriver.
+
+        This method quits the driver and sets it to `None`.
+        """
         if self.driver:
             loop = asyncio.get_event_loop()
             await loop.run_in_executor(None, self.driver.quit)
             self.driver = None
 
     def _driver_alive_sync(self) -> bool:
-        """
-        Checks if the web driver is still alive.
+        """Checks if the web driver is still alive.
 
         Returns:
             True if the web driver is still alive, False otherwise.
@@ -82,8 +88,9 @@ class SeleniumAfishaParser(BaseParser):
             return False
 
     async def _ensure_driver_ready(self) -> None:
-        """
-        Ensures that the web driver is ready to be used.
+        """Ensures that the web driver is ready to be used.
+
+        If the driver is not alive, it will be cleaned up and re-initialized.
         """
         loop = asyncio.get_event_loop()
         if not await loop.run_in_executor(None, self._driver_alive_sync):
@@ -91,8 +98,7 @@ class SeleniumAfishaParser(BaseParser):
             await self.initialize()
 
     def _check_for_captcha(self) -> bool:
-        """
-        Checks if a CAPTCHA is present on the current page.
+        """Checks if a CAPTCHA is present on the current page.
 
         Returns:
             True if a CAPTCHA is present, False otherwise.
@@ -104,14 +110,19 @@ class SeleniumAfishaParser(BaseParser):
             return False
 
     async def _wait_for_captcha_solution(self, max_wait_seconds: int = 120) -> bool:
-        """
-        Waits for a CAPTCHA to be solved.
+        """Waits for a CAPTCHA to be solved.
+
+        This method will wait for a CAPTCHA to be solved for a maximum of `max_wait_seconds`.
+        It will also save a screenshot of the CAPTCHA to the `logs` directory to help with manual solving.
 
         Args:
             max_wait_seconds: The maximum number of seconds to wait for the CAPTCHA to be solved.
 
         Returns:
             True if the CAPTCHA was solved, False otherwise.
+
+        Raises:
+            CaptchaError: If the CAPTCHA was not solved within the timeout.
         """
         if not self._check_for_captcha():
             return True
@@ -132,8 +143,9 @@ class SeleniumAfishaParser(BaseParser):
         raise CaptchaError("CAPTCHA was not solved within timeout")
 
     async def _close_popups_async(self) -> None:
-        """
-        Closes any popups that may be present on the page.
+        """Closes any popups that may be present on the page.
+
+        This method will try to find and click on any close buttons on the page.
         """
         try:
             await asyncio.sleep(1.0)
@@ -144,7 +156,7 @@ class SeleniumAfishaParser(BaseParser):
             for xpath in close_buttons:
                 try:
                     btn = self.driver.find_element(By.XPATH, xpath)
-                    btn.click()
+                    btn..py click()
                     await asyncio.sleep(0.5)
                     break
                 except NoSuchElementException:
@@ -153,8 +165,7 @@ class SeleniumAfishaParser(BaseParser):
             pass
 
     async def _scroll_page_async(self, scrolls: int = 5) -> None:
-        """
-        Scrolls the page to load more content.
+        """Scrolls the page to load more content.
 
         Args:
             scrolls: The number of times to scroll the page.
@@ -168,6 +179,11 @@ class SeleniumAfishaParser(BaseParser):
 
     @retry_with_backoff(config=RetryConfig(max_attempts=3, base_delay=1.0))
     async def get_categories(self) -> List[Dict]:
+        """Gets the list of categories from the Yandex Afisha website.
+
+        Returns:
+            A list of dictionaries, where each dictionary represents a category.
+        """
         await self._ensure_driver_ready()
         loop = asyncio.get_event_loop()
         try:
@@ -235,8 +251,7 @@ class SeleniumAfishaParser(BaseParser):
         return categories
 
     async def _get_selections(self, category_name: str) -> List[Dict[str, str]]:
-        """
-        Gets a list of selections for a given category.
+        """Gets a list of selections for a given category.
 
         Args:
             category_name: The name of the category to get selections for.
@@ -260,19 +275,18 @@ class SeleniumAfishaParser(BaseParser):
         return selections[:6]
 
     async def _parse_events_from_page(self, category: str) -> AsyncIterator[ParsedEvent]:
-        """
-        Parses events from the current page.
+        """Parses events from the current page.
 
         Args:
             category: The category of the events.
 
         Yields:
-            ParsedEvent: The parsed events.
+            A `ParsedEvent` for each event found on the page.
         """
         cards = self.driver.find_elements(By.XPATH, '//a[contains(@href, "/event-")]')
         for el in cards:
             try:
-                data = await self._extract_event_data(el, category)
+                data = self._extract_event_data(el, category)
                 if not data:
                     continue
                 yield ParsedEvent(
@@ -289,8 +303,7 @@ class SeleniumAfishaParser(BaseParser):
                 continue
 
     def _extract_event_data(self, element, category: str) -> Optional[Dict]:
-        """
-        Extracts event data from a web element.
+        """Extracts event data from a web element.
 
         Args:
             element: The web element to extract data from.
@@ -358,6 +371,14 @@ class SeleniumAfishaParser(BaseParser):
 
     @retry_with_backoff(config=RetryConfig(max_attempts=3, base_delay=1.0))
     async def scrape_category(self, category: Dict) -> AsyncIterator[ParsedEvent]:
+        """Scrapes a single category.
+
+        Args:
+            category: A dictionary representing the category to scrape.
+
+        Yields:
+            A `ParsedEvent` for each event found in the category.
+        """
         loop = asyncio.get_event_loop()
         await self._ensure_driver_ready()
         url = str(category["url"]) if isinstance(category.get("url"), str) else category["url"]
@@ -421,6 +442,14 @@ class SeleniumAfishaParser(BaseParser):
                     continue
 
     async def scrape_event_details(self, event_url: str) -> Optional[Dict]:
+        """Scrapes the details of a single event.
+
+        Args:
+            event_url: The URL of the event to scrape.
+
+        Returns:
+            A dictionary containing the event details, or None if the details could not be scraped.
+        """
         try:
             loop = asyncio.get_event_loop()
             await loop.run_in_executor(None, self.driver.get, event_url)

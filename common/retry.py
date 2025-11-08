@@ -10,6 +10,17 @@ from typing import Any, Awaitable, Callable, Optional, Tuple, Type
 
 @dataclass
 class RetryConfig:
+    """Configuration for the retry decorator.
+
+    Attributes:
+        max_attempts: The maximum number of attempts to make.
+        base_delay: The base delay between retries, in seconds.
+        max_delay: The maximum delay between retries, in seconds.
+        exponential_base: The base for the exponential backoff calculation.
+        jitter: Whether to add a random jitter to the delay.
+        retryable_exceptions: A tuple of exceptions that should be retried.
+    """
+
     max_attempts: int = 3
     base_delay: float = 1.0
     max_delay: float = 30.0
@@ -19,8 +30,7 @@ class RetryConfig:
 
 
 def _compute_delay(cfg: RetryConfig, attempt: int) -> float:
-    """
-    Computes the delay for the next retry attempt.
+    """Computes the delay for the next retry attempt.
 
     Args:
         cfg: The retry configuration.
@@ -65,4 +75,3 @@ def retry_with_backoff(
         return wrapper
 
     return decorator
-

@@ -1,17 +1,50 @@
 # Parsers Module
 
-Common framework + concrete scrapers used by the concierge service.
+This module contains a collection of parsers designed to scrape event information from various sources. It provides a common framework and concrete implementations for scraping, parsing, and exporting event data.
 
-## Components
+## Purpose
 
-| Module | Description |
-| --- | --- |
-| `common/` | Base interfaces, retry helper, text utilities, adapters |
-| `telegram_parser/` | Scrapes public Telegram channel summaries |
-| `yandex_parser/` | Selenium-based Yandex Afisha scraper |
-| `mts_parser/` | Reserved for the upcoming MTS integration |
+The primary purpose of this module is to provide a unified interface for scraping events from different websites and services. It is used by the concierge service to collect event data and store it in a structured format.
 
-## Programmatic Usage
+## Project Structure
+
+The project is organized into the following modules:
+
+| Module            | Description                                               |
+| ----------------- | --------------------------------------------------------- |
+| `common/`         | Base interfaces, data models, and utility functions.      |
+| `telegram_parser/`| A parser for scraping public Telegram channels.           |
+| `yandex_parser/`  | A Selenium-based parser for Yandex Afisha.                |
+| `mts_parser/`     | Reserved for the upcoming MTS integration.                |
+| `run.py`          | A command-line interface for running the parsers.         |
+
+## Setup
+
+To use the parsers, you need to install the required dependencies. You can install them using `pip`:
+
+```bash
+pip install -r requirements.txt
+```
+
+If there is no `requirements.txt` file, you will need to install the dependencies for each parser manually.
+
+### Telegram Parser Dependencies
+
+- `requests`
+- `beautifulsoup4`
+
+### Yandex Afisha Parser Dependencies
+
+- `selenium`
+- `undetected-chromedriver`
+
+## Usage
+
+You can use the parsers in two ways: programmatically or through the command-line interface (CLI).
+
+### Programmatic Usage
+
+To use the parsers programmatically, you can use the `create_parser` function to create a parser instance and then call its methods to scrape and parse events.
 
 ```python
 import asyncio
@@ -33,9 +66,11 @@ async def main():
 asyncio.run(main())
 ```
 
-All parsers yield `ParsedEvent` dataclasses and honour the same lifecycle (`initialize / cleanup / get_categories / scrape_category`).
+All parsers yield `ParsedEvent` dataclasses and honor the same lifecycle (`initialize` / `cleanup` / `get_categories` / `scrape_category`).
 
-## CLI Wrapper
+### CLI Usage
+
+The CLI wrapper allows you to run the parsers from the command line and export the results to a file.
 
 ```bash
 # Export Telegram events to ML dataset JSON
@@ -53,18 +88,14 @@ python -m barband_concierge_service.parsers.run \
   --export parsed
 ```
 
-Exports:
+### Export Formats
 
-- `parsed` – JSONL stream of `ParsedEvent`
-- `openroom` – OpenRoom-like payload for concierge integration
-- `ml-dataset` – matches `ml_service` dataset schema (`data/events.json`)
+The CLI supports the following export formats:
 
-## Dependencies
+- `parsed`: A JSONL stream of `ParsedEvent` objects.
+- `openroom`: An OpenRoom-like payload for concierge integration.
+- `ml-dataset`: A format that matches the `ml_service` dataset schema (`data/events.json`).
 
-Install platform requirements before launching scrapers:
+## Configuration
 
-- Telegram: `requests`, `beautifulsoup4` (falls back to builtin HTML parser if `lxml` unavailable)
-- Yandex Selenium: `selenium`, `undetected-chromedriver`
-
-Refer to per-parser READMEs for configuration specifics.
-
+Refer to the README file in each parser's directory for specific configuration options.
