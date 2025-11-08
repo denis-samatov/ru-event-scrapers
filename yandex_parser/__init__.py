@@ -1,4 +1,4 @@
-from .selenium import SeleniumAfishaParser
+from yandex_parser.selenium import SeleniumAfishaParser
 
 __all__ = ["SeleniumAfishaParser"]
 

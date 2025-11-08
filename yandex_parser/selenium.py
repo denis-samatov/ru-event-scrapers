@@ -17,8 +17,8 @@ import undetected_chromedriver as uc
 from selenium.common.exceptions import NoSuchElementException, NoSuchWindowException, WebDriverException
 from selenium.webdriver.common.by import By
 
-from ..common import BaseParser, ParsedEvent, retry_with_backoff, RetryConfig
-from ..common.exceptions import CaptchaError
+from common import BaseParser, ParsedEvent, retry_with_backoff, RetryConfig
+from common.exceptions import CaptchaError
 
 
 class SeleniumAfishaParser(BaseParser):
@@ -156,7 +156,7 @@ class SeleniumAfishaParser(BaseParser):
             for xpath in close_buttons:
                 try:
                     btn = self.driver.find_element(By.XPATH, xpath)
-                    btn..py click()
+                    btn.click()
                     await asyncio.sleep(0.5)
                     break
                 except NoSuchElementException:

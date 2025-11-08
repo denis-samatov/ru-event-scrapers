@@ -15,8 +15,8 @@ from typing import AsyncIterator, Dict, List, Optional
 import requests
 from bs4 import BeautifulSoup, FeatureNotFound
 
-from ..common import BaseParser, ParsedEvent, retry_with_backoff, RetryConfig
-from ..common.text import clean_text, extract_price
+from common import BaseParser, ParsedEvent, retry_with_backoff, RetryConfig
+from common.text import clean_text, extract_price
 
 
 @dataclass
