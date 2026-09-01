@@ -40,6 +40,11 @@ If there is no `requirements.txt` file, you will need to install the dependencie
 
 ## Usage
 
+This repository is designed to be consumed as a git submodule of a parent project (for
+example, mounted at `event_parser/` in [`barband-concierge-service`](https://github.com/denis-samatov/barband-concierge-service)),
+not installed as a standalone pip package. The import paths below assume that mount point;
+adjust them to match wherever the submodule is checked out in your project.
+
 You can use the parsers in two ways: programmatically or through the command-line interface (CLI).
 
 ### Programmatic Usage
@@ -48,7 +53,7 @@ To use the parsers programmatically, you can use the `create_parser` function to
 
 ```python
 import asyncio
-from barband_concierge_service.parsers import create_parser
+from event_parser import create_parser
 
 async def main():
     parser = create_parser(
@@ -74,7 +79,7 @@ The CLI wrapper allows you to run the parsers from the command line and export t
 
 ```bash
 # Export Telegram events to ML dataset JSON
-python -m barband_concierge_service.parsers.run \
+python -m event_parser.run \
   --parser telegram \
   --config configs/telegram/channels.json \
   --export ml-dataset \
@@ -82,7 +87,7 @@ python -m barband_concierge_service.parsers.run \
 
 # Fetch Yandex Afisha events with detailed pages
 env PARSER_HEADLESS=false \  # optional override
-python -m barband_concierge_service.parsers.run \
+python -m event_parser.run \
   --parser selenium \
   --config parse_event_details=true,max_events_for_details=5 \
   --export parsed
