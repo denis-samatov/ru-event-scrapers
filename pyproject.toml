@@ -1,0 +1,105 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ru-event-scrapers"
+version = "0.2.0"
+description = "Unified Python scraping framework for Russian event platforms: Telegram channels, Yandex Afisha, and MTS Live."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [{ name = "Denis Samatov" }]
+keywords = [
+    "web-scraping",
+    "events",
+    "telegram",
+    "yandex-afisha",
+    "mts-live",
+    "selenium",
+    "beautifulsoup",
+    "asyncio",
+    "cli",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Typing :: Typed",
+]
+dependencies = [
+    "requests>=2.31.0",
+    "beautifulsoup4>=4.12.0",
+]
+
+[project.optional-dependencies]
+telegram = ["lxml>=5.0.0"]
+yandex = ["selenium>=4.20.0", "undetected-chromedriver>=3.5.5"]
+mts = ["tqdm>=4.66.0"]
+parquet = ["pandas>=2.1.0", "pyarrow>=15.0.0"]
+all = [
+    "lxml>=5.0.0",
+    "selenium>=4.20.0",
+    "undetected-chromedriver>=3.5.5",
+    "tqdm>=4.66.0",
+    "pandas>=2.1.0",
+    "pyarrow>=15.0.0",
+]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=5.0.0",
+    "ruff>=0.6.0",
+    "mypy>=1.10.0",
+    "types-requests>=2.31.0",
+]
+
+[project.scripts]
+ru-event-scrapers = "ru_event_scrapers.cli:main"
+mts-live-scraper = "ru_event_scrapers.mts.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/denis-samatov/ru-event-scrapers"
+Repository = "https://github.com/denis-samatov/ru-event-scrapers"
+Issues = "https://github.com/denis-samatov/ru-event-scrapers/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "PTH", "PIE", "RUF", "T201", "PLC0415"]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/ru_event_scrapers/cli.py" = ["T201"]
+"src/ru_event_scrapers/mts/cli.py" = ["T201"]
+"src/ru_event_scrapers/yandex/parser.py" = ["PLC0415"]
+"src/ru_event_scrapers/mts/exporters.py" = ["PLC0415"]
+"tests/**" = ["T201", "PLC0415"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["bs4", "selenium.*", "undetected_chromedriver", "tqdm.*", "pandas", "pyarrow"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"

@@ -1,8 +1,41 @@
-# Yandex parser artifacts
+# Python bytecode & packaging
 __pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# Virtual environments & caches
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# OS & editor junk
+.DS_Store
+*.textClipping
+.idea/
+.vscode/
+
+# Runtime outputs & scraper artifacts
 logs/
 tmp/
+output/
+mts_parser/output/
 selenium-screenshots/
 captcha_*.png
 *.png
 *.jpg
+*.db
+*.sqlite*
+*.log
+
+# Environment & local scratch
+.env
+.env.*
+test.py
