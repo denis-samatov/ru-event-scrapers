@@ -1,11 +1,13 @@
-"""Простое хранилище событий для парсера МТС Live."""
+"""SQLite storage backend for deduplicated MTS Live events."""
 
-import sqlite3
+from __future__ import annotations
+
 import json
-from pathlib import Path
-from typing import Set, List, Optional
-from contextlib import contextmanager
 import logging
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 
 from .models import Event
 
@@ -13,14 +15,15 @@ logger = logging.getLogger(__name__)
 
 
 class EventStorage:
-    """SQLite-хранилище для событий МТС Live."""
+    """Persistent SQLite store with URL/date/venue-based deduplication."""
 
-    def __init__(self, db_path: str = "mts_live_events.db"):
+    def __init__(self, db_path: str | Path = "mts_live_events.db") -> None:
         self.db_path = Path(db_path)
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self._init_database()
-    
-    def _init_database(self):
-        """Инициализация базы данных SQLite."""
+
+    def _init_database(self) -> None:
+        """Create the events table and lookup indexes if they do not exist."""
         with self._get_connection() as conn:
             conn.execute(
                 """
@@ -39,8 +42,6 @@ class EventStorage:
                 )
                 """
             )
-
-            # Индексы для быстрого поиска
             conn.execute(
                 """
                 CREATE INDEX IF NOT EXISTS idx_events_region
@@ -60,33 +61,29 @@ class EventStorage:
                 """
             )
             conn.commit()
-            logger.info(f"База данных инициализирована: {self.db_path}")
-    
+            logger.info("Initialized SQLite database at %s", self.db_path)
+
     @contextmanager
-    def _get_connection(self):
-        """Context manager для безопасной работы с БД."""
+    def _get_connection(self) -> Iterator[sqlite3.Connection]:
+        """Yield a SQLite connection and always close it on exit."""
         conn = sqlite3.connect(self.db_path)
         try:
             yield conn
         finally:
             conn.close()
-    
+
     def is_event_exists(self, event_id: str) -> bool:
-        """Проверяет, есть ли событие с указанным идентификатором."""
+        """Return ``True`` if an event with ``event_id`` is already stored."""
         with self._get_connection() as conn:
             cursor = conn.execute(
                 "SELECT 1 FROM events WHERE event_id = ? LIMIT 1",
                 (event_id,),
             )
             return cursor.fetchone() is not None
-    
+
     def add_event(self, event: Event) -> bool:
-        """
-        Добавление события в хранилище.
-        Возвращает True если событие новое, False если уже существует.
-        """
+        """Insert a single event, returning ``True`` only if it was newly added."""
         with self._get_connection() as conn:
-            # PK вместе с INSERT OR IGNORE гарантирует идемпотентность без дополнительного SELECT.
             cursor = conn.execute(
                 """
                 INSERT OR IGNORE INTO events (
@@ -117,22 +114,12 @@ class EventStorage:
                 ),
             )
             conn.commit()
-            inserted = cursor.rowcount > 0
-            if inserted:
-                logger.debug(f"Добавлено новое событие: {event.event_id}")
-            else:
-                logger.debug(f"Пропуск дубликата (PK): {event.event_id}")
-            return inserted
+            return cursor.rowcount > 0
 
-    def add_events_batch(self, events: List[Event]) -> int:
-        """
-        Пакетное добавление событий.
-        Возвращает количество добавленных новых событий.
-        """
+    def add_events_batch(self, events: list[Event]) -> int:
+        """Insert a batch of events in a single transaction, returning inserted count."""
         if not events:
             return 0
-
-        # Используем одну транзакцию для всего батча, чтобы уменьшить накладные расходы.
         with self._get_connection() as conn:
             before = conn.total_changes
             for event in events:
@@ -166,12 +153,10 @@ class EventStorage:
                     ),
                 )
             conn.commit()
-            added_count = conn.total_changes - before
-            logger.debug(f"Пакетная вставка завершена: {added_count} новых событий")
-            return added_count
+            return conn.total_changes - before
 
-    def get_existing_event_ids(self, region: Optional[str] = None) -> Set[str]:
-        """Возвращает множество идентификаторов событий (опционально по региону)."""
+    def get_existing_event_ids(self, region: str | None = None) -> set[str]:
+        """Return all stored ``event_id`` values, optionally filtered by region."""
         with self._get_connection() as conn:
             if region:
                 cursor = conn.execute(
@@ -180,11 +165,10 @@ class EventStorage:
                 )
             else:
                 cursor = conn.execute("SELECT event_id FROM events")
-            
-            return {row[0] for row in cursor.fetchall()}
+            return {str(row[0]) for row in cursor.fetchall()}
 
-    def get_event_count(self, region: Optional[str] = None) -> int:
-        """Возвращает количество сохраненных событий (опционально по региону)."""
+    def get_event_count(self, region: str | None = None) -> int:
+        """Return the number of stored events, optionally filtered by region."""
         with self._get_connection() as conn:
             if region:
                 cursor = conn.execute(
@@ -193,20 +177,20 @@ class EventStorage:
                 )
             else:
                 cursor = conn.execute("SELECT COUNT(*) FROM events")
-            
-            return cursor.fetchone()[0]
+            row = cursor.fetchone()
+            return int(row[0]) if row is not None else 0
 
     def clear_old_events(self, days: int = 30) -> int:
-        """Удаляет события старше указанного количества дней."""
+        """Delete events created more than ``days`` days ago and return deleted count."""
         with self._get_connection() as conn:
-            conn.execute(
+            cursor = conn.execute(
                 """
                 DELETE FROM events
                 WHERE created_at < datetime('now', '-' || ? || ' days')
                 """,
                 (days,),
             )
-            deleted = conn.total_changes
+            deleted = cursor.rowcount
             conn.commit()
-            logger.info(f"Удалено {deleted} старых событий")
-            return deleted
+            logger.info("Deleted %s old events (older than %s days)", deleted, days)
+            return max(0, int(deleted))

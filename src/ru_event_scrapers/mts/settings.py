@@ -1,14 +1,13 @@
-"""Конфигурация и гиперпараметры парсера МТС Live."""
+"""Configuration dataclass for the MTS Live scraper."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
+from dataclasses import dataclass
 
 
 @dataclass(slots=True)
 class MTSSettingsConfig:
-    """Набор гиперпараметров и сервисных настроек парсера."""
+    """HTTP, pagination, and retry settings for ``MTSLiveParser``."""
 
     base_url: str = "https://live.mts.ru"
     region: str = "moscow"
@@ -19,6 +18,6 @@ class MTSSettingsConfig:
     max_page_cap: int = 500
     page_sleep: float = 0.5
     category_sleep: float = 2.0
-    user_agent: str = "MTSLiveParser/1.0 (+https://live.mts.ru)"
+    user_agent: str = "MTSLiveParser/1.1 (+https://live.mts.ru)"
     use_tqdm: bool = True
     use_cache: bool = True
