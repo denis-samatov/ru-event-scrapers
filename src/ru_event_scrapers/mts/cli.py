@@ -170,9 +170,7 @@ def main() -> None:
     except KeyboardInterrupt:
         print("\nScraping interrupted by user")
     except Exception as exc:  # pragma: no cover - defensive top-level guard
-        logging.getLogger("ru_event_scrapers.mts.cli").error(
-            "Fatal error: %s", exc, exc_info=True
-        )
+        logging.getLogger("ru_event_scrapers.mts.cli").error("Fatal error: %s", exc, exc_info=True)
         sys.exit(1)
 
 

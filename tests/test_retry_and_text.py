@@ -36,7 +36,7 @@ class TestTextUtilities:
         ("text", "expected"),
         [
             ("Tickets from 1 500 ₽", "1500 ₽"),
-            ("Price: 2000 руб.", "2000 ₽"),
+            ("Price: 2000 руб.", "2000 ₽"),  # noqa: RUF001
             ("Стоимость 900 рублей", "900 ₽"),
             ("Вход свободный", "Бесплатно"),
             ("Бесплатно по регистрации", "Бесплатно"),
@@ -116,9 +116,7 @@ class TestRetryWithBackoff:
     async def test_coroutine_exhausts_retries(self) -> None:
         attempts = 0
 
-        @retry_with_backoff(
-            RetryConfig(max_attempts=2, base_delay=0.0, jitter=False)
-        )
+        @retry_with_backoff(RetryConfig(max_attempts=2, base_delay=0.0, jitter=False))
         async def always_fails() -> None:
             nonlocal attempts
             attempts += 1
@@ -154,9 +152,7 @@ class TestRetryWithBackoff:
     async def test_async_generator_does_not_retry_after_first_yield(self) -> None:
         attempts = 0
 
-        @retry_with_backoff(
-            RetryConfig(max_attempts=3, base_delay=0.0, jitter=False)
-        )
+        @retry_with_backoff(RetryConfig(max_attempts=3, base_delay=0.0, jitter=False))
         async def stream() -> AsyncIterator[str]:
             nonlocal attempts
             attempts += 1

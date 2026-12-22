@@ -11,7 +11,7 @@ _ZERO_WIDTH_RE = re.compile(r"[\u200B-\u200D\uFEFF]")
 _RUBLE_PATTERNS = (
     re.compile(r"(\d{1,3}(?:\s?\d{3})*)\s*₽", re.IGNORECASE),
     re.compile(r"(\d{1,3}(?:\s?\d{3})*)\s*рублей", re.IGNORECASE),
-    re.compile(r"(\d{1,3}(?:\s?\d{3})*)\s*руб", re.IGNORECASE),
+    re.compile(r"(\d{1,3}(?:\s?\d{3})*)\s*руб", re.IGNORECASE),  # noqa: RUF001
     re.compile(r"от\s+(\d{1,3}(?:\s?\d{3})*)\s*₽", re.IGNORECASE),
     re.compile(r"до\s+(\d{1,3}(?:\s?\d{3})*)\s*₽", re.IGNORECASE),
 )

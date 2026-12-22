@@ -336,7 +336,9 @@ class SeleniumAfishaParser(BaseParser):
                     _BY_XPATH,
                     './/*[self::time or contains(@class, "date") or contains(@class, "Date")]',
                 )
-                date_text = (date_el.get_attribute("datetime") or date_el.text or "").strip() or None
+                date_text = (
+                    date_el.get_attribute("datetime") or date_el.text or ""
+                ).strip() or None
             except Exception:
                 pass
 
@@ -404,9 +406,12 @@ class SeleniumAfishaParser(BaseParser):
 
         details_used = 0
         async for ev in self._parse_events_from_page(category["name"]):
-            if self.parse_event_details and details_used < self.max_events_for_details:
-                if await self._enrich_event(ev):
-                    details_used += 1
+            if (
+                self.parse_event_details
+                and details_used < self.max_events_for_details
+                and await self._enrich_event(ev)
+            ):
+                details_used += 1
             yield ev
 
         if self.parse_selections:

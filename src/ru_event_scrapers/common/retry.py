@@ -6,9 +6,9 @@ import asyncio
 import functools
 import inspect
 import random
-from collections.abc import AsyncIterator, Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 from dataclasses import dataclass
-from typing import ParamSpec, TypeVar, overload
+from typing import Any, ParamSpec, TypeVar, overload
 
 P = ParamSpec("P")
 T = TypeVar("T")
@@ -50,12 +50,15 @@ class _RetryDecorator:
         self._config = config
 
     @overload
-    def __call__(
-        self, func: Callable[P, AsyncIterator[T]]
-    ) -> Callable[P, AsyncIterator[T]]: ...
+    def __call__(self, func: Callable[P, AsyncIterator[T]]) -> Callable[P, AsyncIterator[T]]: ...
 
     @overload
-    def __call__(self, func: Callable[P, Awaitable[T]]) -> Callable[P, Awaitable[T]]: ...
+    def __call__(
+        self, func: Callable[P, Coroutine[Any, Any, T]]
+    ) -> Callable[P, Coroutine[Any, Any, T]]: ...
+
+    @overload
+    def __call__(self, func: Callable[P, Awaitable[T]]) -> Callable[P, Coroutine[Any, Any, T]]: ...
 
     def __call__(
         self,

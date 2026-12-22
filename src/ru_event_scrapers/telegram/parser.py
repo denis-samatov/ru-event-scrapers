@@ -33,16 +33,19 @@ def _attr_str(tag: Tag, attr: str) -> str | None:
     return None
 
 
+_DEFAULT_USER_AGENT = (
+    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/130.0.0.0 Safari/537.36"
+)
+
+
 @dataclass(slots=True)
 class TelegramScraperConfig:
     """Configuration for ``TelegramChannelParser``."""
 
     channels_file: Path
-    user_agent: str = (
-        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-        "AppleWebKit/537.36 (KHTML, like Gecko) "
-        "Chrome/130.0.0.0 Safari/537.36"
-    )
+    user_agent: str = _DEFAULT_USER_AGENT
     max_channels: int | None = None
     max_messages_per_channel: int = 20
 
@@ -58,7 +61,7 @@ class TelegramChannelParser(BaseParser):
             user_agent=str(
                 self.config.get("user_agent")
                 or self.config.get("browser_user_agent")
-                or TelegramScraperConfig.user_agent
+                or _DEFAULT_USER_AGENT
             ),
             max_channels=parse_optional_int(self.config.get("max_channels")),
             max_messages_per_channel=parse_int(

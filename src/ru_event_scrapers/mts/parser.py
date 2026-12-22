@@ -187,9 +187,7 @@ class MTSLiveParser:
             name_link = name_elem.find("a") if isinstance(name_elem, Tag) else None
             if not isinstance(name_link, Tag):
                 name_link = article_elem.find("a", href=lambda h: bool(h and "/events" in h))
-            name = (
-                name_link.get_text(strip=True) if isinstance(name_link, Tag) else "Без названия"
-            )
+            name = name_link.get_text(strip=True) if isinstance(name_link, Tag) else "Без названия"
 
             date_elem = article_elem.find(
                 "time", class_="AnnouncementPreviewContent_dateTime__9_Avp"
@@ -339,9 +337,10 @@ class MTSLiveParser:
             if parsed.path.rstrip("/") != category_path:
                 return None
             query = parse_qs(parsed.query)
-            if "page" in query and query["page"]:
+            page_values = query.get("page")
+            if page_values:
                 try:
-                    return int(query["page"][-1])
+                    return int(page_values[-1])
                 except ValueError:
                     return None
             if not query:
@@ -595,9 +594,7 @@ class MTSLiveParser:
         path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         logger.info("Saved %s events to %s", len(events), path)
 
-    def save_to_jsonl(
-        self, events: list[Event], filename: str | Path = "mts_events.jsonl"
-    ) -> None:
+    def save_to_jsonl(self, events: list[Event], filename: str | Path = "mts_events.jsonl") -> None:
         """Write events to a JSON Lines file."""
         path = Path(filename)
         path.parent.mkdir(parents=True, exist_ok=True)
